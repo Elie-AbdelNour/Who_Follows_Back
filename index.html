@@ -1,228 +1,819 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>Who follows back</title>
-<meta name="claude:search" content="A follower checker for Instagram. A person adds the ZIP or the followers and following files from their own Instagram data export and sees who does not follow them back, who they do not follow back, and mutuals. Yellow page with two overlapping circles, a searchable list and export steps. Also called an unfollowers or non-followers tool.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;500;700;800&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1017);--ink:light-dark(#20101a,#fff3f7);--soft:light-dark(#6a5661,#c9b3bf);--line:light-dark(#e6dce1,#46323e);--band:light-dark(#ffd02e,#4a3500);--hot:light-dark(#d4004c,#ff6b98);--onhot:light-dark(#fff,#20101a);--right:light-dark(#fff,#7b5c10);--mid:light-dark(#20101a,#fff3f7);--onmid:light-dark(#fff,#20101a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Rethink Sans",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1120px;margin:auto}
-h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
-h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 16px;font-weight:800}
-p{margin:0 0 14px;max-width:65ch}a{color:inherit}
-button,.pick{font:inherit;font-weight:700;min-height:44px;padding:9px 18px;border:2px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
-:focus-visible,.pick:focus-within{outline:3px solid var(--hot);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-.hero{background:var(--band)}
-.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
-@media(max-width:680px){.hero .in{grid-template-columns:minmax(0,1fr)}}
-#drop{border:2px dashed var(--ink);border-radius:20px;padding:18px;margin-top:18px}
-#drop.over{background:var(--right)}
-.pick{display:inline-block;background:var(--ink);color:var(--bg)}
-.pick input{position:absolute;width:1px;height:1px;opacity:0}
-#drop p{margin:10px 0 0;font-size:15px}#msg{font-weight:700}
-svg{width:100%;height:auto;display:block}svg text{text-anchor:middle;font-weight:700;font-size:21px}svg .n{font-size:46px;font-weight:800}
-svg [data-tab]{cursor:pointer}
-</style>
-<header class="band hero"><div class="in">
-<div>
-<h1>See who doesn't follow you back</h1>
-<p>Add your Instagram data export. It is compared inside this page and never uploaded. No login or password needed.</p>
-<div id="drop">
-<label class="pick">Choose export file<input id="file" type="file" multiple accept=".zip,.json,.html,application/zip,application/json,text/html"></label>
-<p>Add the whole ZIP, even if it contains everything. Only your followers and following lists are read. <a href="#get">How to get the file</a></p>
-<p id="msg" role="status" hidden></p>
-</div>
-</div>
-<div>
-<svg viewBox="0 0 520 290" aria-hidden="true">
-<defs><clipPath id="c"><circle cx="190" cy="145" r="135"/></clipPath></defs>
-<g data-tab="not"><circle cx="190" cy="145" r="135" fill="var(--hot)"/><g fill="var(--onhot)"><text class="n" x="123" y="136" id="v-not"></text><text x="123" y="166">don't follow</text><text x="123" y="191">you back</text></g></g>
-<g data-tab="fans"><circle cx="330" cy="145" r="135" fill="var(--right)"/><g fill="var(--ink)"><text class="n" x="397" y="136" id="v-fans"></text><text x="397" y="166">you don't</text><text x="397" y="191">follow back</text></g></g>
-<g data-tab="mutual"><circle cx="330" cy="145" r="135" fill="var(--mid)" clip-path="url(#c)"/><g fill="var(--onmid)"><text class="n" x="260" y="136" id="v-mutual"></text><text x="260" y="166">mutual</text></g></g>
-</svg>
-</div>
-</div></header>
-<style>
-.tabs,.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.tabs [aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
-.tools input,.tools select{font:inherit;min-height:44px;padding:8px 14px;border:1px solid var(--soft);border-radius:12px;background:var(--bg);color:var(--ink)}
-.tools input{flex:1 1 200px}
-#list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));column-gap:32px}
-#list li{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:8px 0}
-#list div{flex:1}#list a,#list b{font-weight:700;overflow-wrap:anywhere}#list small{display:block;font-size:14px;color:var(--soft)}
-#list button{padding:6px 14px;border-width:1px;font-weight:500}
-.note{color:var(--soft);font-size:15px}#warn{border:2px solid var(--hot);border-radius:14px;padding:12px 16px;max-width:none}
-#more{margin-top:18px}
-</style>
-<main class="band"><div class="in">
-<p id="warn" role="alert" hidden></p>
-<p class="note" id="src"></p>
-<div class="tabs" id="tabs"></div>
-<div class="tools">
-<input id="q" type="search" placeholder="Search usernames" aria-label="Search usernames" autocapitalize="off">
-<select id="sort" aria-label="Sort"><option value="az">A to Z</option><option value="new">Newest first</option><option value="old">Oldest first</option></select>
-<button id="copy">Copy list</button><button id="clear" hidden>Clear my data</button>
-</div>
-<ul id="list"></ul>
-<p class="note" id="empty" hidden></p>
-<button id="more" hidden>Show more</button>
-</div></main>
-<style>
-.get{background:var(--band)}.get ol{margin:0;padding:0;list-style-position:inside;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 40px}
-.get li{border-top:2px solid var(--ink);padding-top:10px}.get li::marker{font-weight:800}
-.get .end{margin:24px 0 0;font-size:15px}
-</style>
-<section class="band get" id="get"><div class="in">
-<h2>How to get your file from Instagram</h2>
-<ol>
-<li>In Instagram, open <b>Settings</b>, then <b>Accounts Center</b>, then <b>Your information and permissions</b>.</li>
-<li>Choose <b>Export your information</b>, then <b>Create export</b>. Pick your Instagram profile and <b>Export to device</b>.</li>
-<li>Under <b>Customize information</b>, keep only <b>Followers and following</b>.</li>
-<li>Set the date range to <b>All time</b>. A shorter range leaves people out and makes the result wrong.</li>
-<li>Set the format to <b>JSON</b>. HTML works here too.</li>
-<li>Start the export. When Instagram says it is ready, download the ZIP and add it at the top of this page.</li>
-</ol>
-<p class="end">The result is a snapshot from the day of the export. Deactivated or renamed accounts can look like people who don't follow back. This tool is independent and not affiliated with Instagram or Meta.</p>
-</div></section>
-<script>
-{
-const $=i=>document.getElementById(i),NAME=/^[a-z0-9._]{1,30}$/;
-const TABS={not:"Don't follow you back",fans:"You don't follow back",mutual:"Mutual",keep:"Hidden"};
-let S,shown=200,busy=false;
-const day=86400,now=()=>Date.now()/1000;
-const sample=()=>{const f={},g={};
- ["sample.bakery","sample_surfclub","sample.travels","sample_vinyl","sample.ceramics","sample_newsroom","sample.gardens"].forEach((n,i)=>g[n]=now()-day*(40+i*93));
- ["sample_lena","sample.marco","sample_ines","sample.theo","sample_noor"].forEach((n,i)=>{g[n]=now()-day*(20+i*120);f[n]=now()-day*(15+i*121)});
- ["sample_runner","sample.jules","sample_photo"].forEach((n,i)=>f[n]=now()-day*(9+i*50));
- return{followers:f,following:g,demo:true,tab:"not"}};
-let keep=new Set();try{keep=new Set(JSON.parse(localStorage.getItem("fb-keep")||"[]"))}catch{}
-const saveKeep=()=>{try{keep.size?localStorage.setItem("fb-keep",JSON.stringify([...keep])):localStorage.removeItem("fb-keep")}catch{}};
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Who follows back</title>
+    <meta
+      name="claude:search"
+      content="A follower checker for Instagram. A person adds the ZIP or the followers and following files from their own Instagram data export and sees who does not follow them back, who they do not follow back, and mutuals. Yellow page with two overlapping circles, a searchable list and export steps. Also called an unfollowers or non-followers tool."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;500;700;800&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #1b1017);
+        --ink: light-dark(#20101a, #fff3f7);
+        --soft: light-dark(#6a5661, #c9b3bf);
+        --line: light-dark(#e6dce1, #46323e);
+        --band: light-dark(#ffd02e, #4a3500);
+        --hot: light-dark(#d4004c, #ff6b98);
+        --onhot: light-dark(#fff, #20101a);
+        --right: light-dark(#fff, #7b5c10);
+        --mid: light-dark(#20101a, #fff3f7);
+        --onmid: light-dark(#fff, #20101a);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 "Rethink Sans",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .band {
+        padding: clamp(28px, 4vw, 56px) max(5vw, 16px);
+      }
+      .in {
+        max-width: 1120px;
+        margin: auto;
+      }
+      h1 {
+        font-size: clamp(34px, 5vw, 52px);
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+        font-weight: 800;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: clamp(24px, 3vw, 32px);
+        line-height: 1.1;
+        margin: 0 0 16px;
+        font-weight: 800;
+      }
+      p {
+        margin: 0 0 14px;
+        max-width: 65ch;
+      }
+      a {
+        color: inherit;
+      }
+      button,
+      .pick {
+        font: inherit;
+        font-weight: 700;
+        min-height: 44px;
+        padding: 9px 18px;
+        border: 2px solid var(--ink);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      :focus-visible,
+      .pick:focus-within {
+        outline: 3px solid var(--hot);
+        outline-offset: 3px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      .hero {
+        background: var(--band);
+      }
+      .hero .in {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+        gap: clamp(20px, 4vw, 56px);
+        align-items: center;
+      }
+      @media (max-width: 680px) {
+        .hero .in {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      #drop {
+        border: 2px dashed var(--ink);
+        border-radius: 20px;
+        padding: 18px;
+        margin-top: 18px;
+      }
+      #drop.over {
+        background: var(--right);
+      }
+      .pick {
+        display: inline-block;
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .pick input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+      }
+      #drop p {
+        margin: 10px 0 0;
+        font-size: 15px;
+      }
+      #msg {
+        font-weight: 700;
+      }
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      svg text {
+        text-anchor: middle;
+        font-weight: 700;
+        font-size: 21px;
+      }
+      svg .n {
+        font-size: 46px;
+        font-weight: 800;
+      }
+      svg [data-tab] {
+        cursor: pointer;
+      }
+    </style>
+    <header class="band hero">
+      <div class="in">
+        <div>
+          <h1>See who doesn't follow you back</h1>
+          <p>
+            Add your Instagram data export. It is compared inside this page and
+            never uploaded. No login or password needed.
+          </p>
+          <div id="drop">
+            <label class="pick"
+              >Choose export file<input
+                id="file"
+                type="file"
+                multiple
+                accept=".zip,.json,.html,application/zip,application/json,text/html"
+            /></label>
+            <p>
+              Add the whole ZIP, even if it contains everything. Only your
+              followers and following lists are read.
+              <a href="#get">How to get the file</a>
+            </p>
+            <p id="msg" role="status" hidden></p>
+          </div>
+        </div>
+        <div>
+          <svg viewBox="0 0 520 290" aria-hidden="true">
+            <defs>
+              <clipPath id="c"><circle cx="190" cy="145" r="135" /></clipPath>
+            </defs>
+            <g data-tab="not">
+              <circle cx="190" cy="145" r="135" fill="var(--hot)" />
+              <g fill="var(--onhot)">
+                <text class="n" x="123" y="136" id="v-not"></text>
+                <text x="123" y="166">don't follow</text>
+                <text x="123" y="191">you back</text>
+              </g>
+            </g>
+            <g data-tab="fans">
+              <circle cx="330" cy="145" r="135" fill="var(--right)" />
+              <g fill="var(--ink)">
+                <text class="n" x="397" y="136" id="v-fans"></text>
+                <text x="397" y="166">you don't</text>
+                <text x="397" y="191">follow back</text>
+              </g>
+            </g>
+            <g data-tab="mutual">
+              <circle
+                cx="330"
+                cy="145"
+                r="135"
+                fill="var(--mid)"
+                clip-path="url(#c)"
+              />
+              <g fill="var(--onmid)">
+                <text class="n" x="260" y="136" id="v-mutual"></text>
+                <text x="260" y="166">mutual</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </header>
+    <style>
+      .tabs,
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .tabs [aria-pressed="true"] {
+        background: var(--hot);
+        border-color: var(--hot);
+        color: var(--onhot);
+      }
+      .tools input,
+      .tools select {
+        font: inherit;
+        min-height: 44px;
+        padding: 8px 14px;
+        border: 1px solid var(--soft);
+        border-radius: 12px;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .tools input {
+        flex: 1 1 200px;
+      }
+      #list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+        column-gap: 32px;
+      }
+      #list li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+        padding: 8px 0;
+      }
+      #list div {
+        flex: 1;
+      }
+      #list a,
+      #list b {
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      #list small {
+        display: block;
+        font-size: 14px;
+        color: var(--soft);
+      }
+      #list button {
+        padding: 6px 14px;
+        border-width: 1px;
+        font-weight: 500;
+      }
+      .note {
+        color: var(--soft);
+        font-size: 15px;
+      }
+      #warn {
+        border: 2px solid var(--hot);
+        border-radius: 14px;
+        padding: 12px 16px;
+        max-width: none;
+      }
+      #more {
+        margin-top: 18px;
+      }
+    </style>
+    <main class="band">
+      <div class="in">
+        <p id="warn" role="alert" hidden></p>
+        <p class="note" id="src"></p>
+        <div class="tabs" id="tabs"></div>
+        <div class="tools">
+          <input
+            id="q"
+            type="search"
+            placeholder="Search usernames"
+            aria-label="Search usernames"
+            autocapitalize="off"
+          />
+          <select id="sort" aria-label="Sort">
+            <option value="az">A to Z</option>
+            <option value="new">Newest first</option>
+            <option value="old">Oldest first</option>
+          </select>
+          <button id="copy">Copy list</button
+          ><button id="clear" hidden>Clear my data</button>
+        </div>
+        <ul id="list"></ul>
+        <p class="note" id="empty" hidden></p>
+        <button id="more" hidden>Show more</button>
+      </div>
+    </main>
+    <style>
+      .get {
+        background: var(--band);
+      }
+      .get ol {
+        margin: 0;
+        padding: 0;
+        list-style-position: inside;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        gap: 18px 40px;
+      }
+      .get li {
+        border-top: 2px solid var(--ink);
+        padding-top: 10px;
+      }
+      .get li::marker {
+        font-weight: 800;
+      }
+      .get .end {
+        margin: 24px 0 0;
+        font-size: 15px;
+      }
+    </style>
+    <section class="band get" id="get">
+      <div class="in">
+        <h2>How to get your file from Instagram</h2>
+        <ol>
+          <li>
+            In Instagram, open <b>Settings</b>, then <b>Accounts Center</b>,
+            then <b>Your information and permissions</b>.
+          </li>
+          <li>
+            Choose <b>Export your information</b>, then <b>Create export</b>.
+            Pick your Instagram profile and <b>Export to device</b>.
+          </li>
+          <li>
+            Under <b>Customize information</b>, keep only
+            <b>Followers and following</b>.
+          </li>
+          <li>
+            Set the date range to <b>All time</b>. A shorter range leaves people
+            out and makes the result wrong.
+          </li>
+          <li>Set the format to <b>JSON</b>. HTML works here too.</li>
+          <li>
+            Start the export. When Instagram says it is ready, download the ZIP
+            and add it at the top of this page.
+          </li>
+        </ol>
+        <p class="end">
+          The result is a snapshot from the day of the export. Deactivated or
+          renamed accounts can look like people who don't follow back. This tool
+          is independent and not affiliated with Instagram or Meta.
+        </p>
+      </div>
+    </section>
+    <script>
+      {
+        const $ = (i) => document.getElementById(i),
+          NAME = /^[a-z0-9._]{1,30}$/;
+        const TABS = {
+          not: "Don't follow you back",
+          fans: "You don't follow back",
+          mutual: "Mutual",
+          keep: "Hidden",
+        };
+        let S,
+          shown = 200,
+          busy = false;
+        const day = 86400,
+          now = () => Date.now() / 1000;
+        const sample = () => {
+          const f = {},
+            g = {};
+          [
+            "sample.bakery",
+            "sample_surfclub",
+            "sample.travels",
+            "sample_vinyl",
+            "sample.ceramics",
+            "sample_newsroom",
+            "sample.gardens",
+          ].forEach((n, i) => (g[n] = now() - day * (40 + i * 93)));
+          [
+            "sample_lena",
+            "sample.marco",
+            "sample_ines",
+            "sample.theo",
+            "sample_noor",
+          ].forEach((n, i) => {
+            g[n] = now() - day * (20 + i * 120);
+            f[n] = now() - day * (15 + i * 121);
+          });
+          ["sample_runner", "sample.jules", "sample_photo"].forEach(
+            (n, i) => (f[n] = now() - day * (9 + i * 50)),
+          );
+          return { followers: f, following: g, demo: true, tab: "not" };
+        };
+        let keep = new Set();
+        try {
+          keep = new Set(JSON.parse(localStorage.getItem("fb-keep") || "[]"));
+        } catch {}
+        const saveKeep = () => {
+          try {
+            keep.size
+              ? localStorage.setItem("fb-keep", JSON.stringify([...keep]))
+              : localStorage.removeItem("fb-keep");
+          } catch {}
+        };
 
-/* ---------- reading the export ---------- */
-const kindOf=p=>{const m=p.split("/").pop().match(/^(followers|following)(_\d+)?\s*(\(\d+\))?\.(json|html)$/i);return m&&m[1].toLowerCase()};
-const fromUrl=h=>{const m=/instagram\.com\/(?:_u\/)?([^\/?#]+)/i.exec(h||"");return m?m[1]:""};
-function parse(path,text){
- const out={},add=(n,t)=>{n=String(n||"").trim().toLowerCase();if(NAME.test(n))out[n]=Number(t)||0};
- let kind=kindOf(path);
- if(/\.html$/i.test(path)){
-  const d=new DOMParser().parseFromString(text,"text/html");
-  for(const a of d.querySelectorAll('a[href*="instagram.com/"]')){
-   const t=Date.parse((a.parentElement?.nextElementSibling?.textContent||"").replace(/(\d)\s*([ap]m)/i,"$1 $2"));
-   add(fromUrl(a.getAttribute("href")),t/1000)}
- }else{
-  const j=JSON.parse(text);
-  const rows=Array.isArray(j)?j:j.relationships_following||j.relationships_followers||[];
-  if(!Array.isArray(j)){if(j.relationships_following)kind="following";else if(j.relationships_followers)kind="followers"}
-  for(const r of rows){const s=r?.string_list_data?.[0]||{};add(s.value||r?.title||fromUrl(s.href),s.timestamp)}
- }
- return{kind,out};
-}
-async function unzip(file){
- const view=async(a,b)=>new DataView(await file.slice(a,b).arrayBuffer());
- const base=Math.max(0,file.size-65557),t=await view(base,file.size);
- let e=t.byteLength-22;while(e>=0&&t.getUint32(e,true)!==0x06054b50)e--;
- if(e<0)throw Error("This ZIP looks incomplete. Download it again from Instagram.");
- let size=t.getUint32(e+12,true),off=t.getUint32(e+16,true);
- const big=(v,p)=>Number(v.getBigUint64(p,true));
- if((off===0xffffffff||size===0xffffffff)&&e>=20&&t.getUint32(e-20,true)===0x07064b50){const p=big(t,e-12),r=await view(p,p+56);size=big(r,40);off=big(r,48)}
- const d=await view(off,off+size),found=[];
- for(let p=0;p+46<=d.byteLength&&d.getUint32(p,true)===0x02014b50;){
-  const method=d.getUint16(p+10,true),usize=d.getUint32(p+24,true),nl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true);
-  let cs=d.getUint32(p+20,true),at=d.getUint32(p+42,true);
-  const name=new TextDecoder().decode(new Uint8Array(d.buffer,p+46,nl));
-  for(let x=p+46+nl,end=x+xl;x+4<=end;){const id=d.getUint16(x,true),l=d.getUint16(x+2,true);
-   if(id===1){let k=x+4;if(usize===0xffffffff)k+=8;if(cs===0xffffffff){cs=big(d,k);k+=8}if(at===0xffffffff)at=big(d,k)}x+=4+l}
-  if(kindOf(name))found.push({name,method,cs,at});
-  p+=46+nl+xl+cl}
- const out=[];
- for(const f of found){
-  const h=await view(f.at,f.at+30),s=f.at+30+h.getUint16(26,true)+h.getUint16(28,true);
-  let b=file.slice(s,s+f.cs);
-  if(f.method===8)b=new Response(b.stream().pipeThrough(new DecompressionStream("deflate-raw")));
-  else if(f.method)throw Error("This ZIP uses a format the page can't read. Unzip it and add the files inside.");
-  out.push([f.name,await b.text()])}
- return out;
-}
-const say=t=>{$("msg").textContent=t;$("msg").hidden=!t};
-async function load(files){
- if(!files.length||busy)return;busy=true;say("Reading your file…");
- try{
-  const got={};
-  for(const f of files){
-   const zip=/\.zip$/i.test(f.name)||/zip/.test(f.type);
-   for(const [n,t] of zip?await unzip(f):[[f.name,await f.text()]]){
-    let r;try{r=parse(n,t)}catch{throw Error("Couldn't read "+n.split("/").pop()+". Try exporting again in JSON format.")}
-    if(r.kind)got[r.kind]=Object.assign(got[r.kind]||{},r.out)}
-  }
-  if(!got.followers&&!got.following)throw Error("No followers or following list found in there. Export “Followers and following”, then add that ZIP.");
-  const old=S.demo?{}:{followers:S.followers,following:S.following};
-  const next={...old,...S.half,...got};
-  if(!next.followers||!next.following){S.half=next;say("Got your "+(next.followers?"followers":"following")+" list. Now add the "+(next.followers?"following":"followers")+" file.");return}
-  S={followers:next.followers,following:next.following,demo:false,tab:"not"};shown=200;$("q").value="";
-  say("Done. Compared "+Object.keys(S.following).length.toLocaleString()+" following with "+Object.keys(S.followers).length.toLocaleString()+" followers.");
-  draw();
- }catch(e){say(e.message||"Couldn't read that file.")}
- finally{busy=false;$("file").value=""}
-}
+        /* ---------- reading the export ---------- */
+        const kindOf = (p) => {
+          const m = p
+            .split("/")
+            .pop()
+            .match(/^(followers|following)(_\d+)?\s*(\(\d+\))?\.(json|html)$/i);
+          return m && m[1].toLowerCase();
+        };
+        const fromUrl = (h) => {
+          const m = /instagram\.com\/(?:_u\/)?([^\/?#]+)/i.exec(h || "");
+          return m ? m[1] : "";
+        };
+        function parse(path, text) {
+          const out = {},
+            add = (n, t) => {
+              n = String(n || "")
+                .trim()
+                .toLowerCase();
+              if (NAME.test(n)) out[n] = Number(t) || 0;
+            };
+          let kind = kindOf(path);
+          if (/\.html$/i.test(path)) {
+            const d = new DOMParser().parseFromString(text, "text/html");
+            for (const a of d.querySelectorAll('a[href*="instagram.com/"]')) {
+              const t = Date.parse(
+                (
+                  a.parentElement?.nextElementSibling?.textContent || ""
+                ).replace(/(\d)\s*([ap]m)/i, "$1 $2"),
+              );
+              add(fromUrl(a.getAttribute("href")), t / 1000);
+            }
+          } else {
+            const j = JSON.parse(text);
+            const rows = Array.isArray(j)
+              ? j
+              : j.relationships_following || j.relationships_followers || [];
+            if (!Array.isArray(j)) {
+              if (j.relationships_following) kind = "following";
+              else if (j.relationships_followers) kind = "followers";
+            }
+            for (const r of rows) {
+              const s = r?.string_list_data?.[0] || {};
+              add(s.value || r?.title || fromUrl(s.href), s.timestamp);
+            }
+          }
+          return { kind, out };
+        }
+        async function unzip(file) {
+          const view = async (a, b) =>
+            new DataView(await file.slice(a, b).arrayBuffer());
+          const base = Math.max(0, file.size - 65557),
+            t = await view(base, file.size);
+          let e = t.byteLength - 22;
+          while (e >= 0 && t.getUint32(e, true) !== 0x06054b50) e--;
+          if (e < 0)
+            throw Error(
+              "This ZIP looks incomplete. Download it again from Instagram.",
+            );
+          let size = t.getUint32(e + 12, true),
+            off = t.getUint32(e + 16, true);
+          const big = (v, p) => Number(v.getBigUint64(p, true));
+          if (
+            (off === 0xffffffff || size === 0xffffffff) &&
+            e >= 20 &&
+            t.getUint32(e - 20, true) === 0x07064b50
+          ) {
+            const p = big(t, e - 12),
+              r = await view(p, p + 56);
+            size = big(r, 40);
+            off = big(r, 48);
+          }
+          const d = await view(off, off + size),
+            found = [];
+          for (
+            let p = 0;
+            p + 46 <= d.byteLength && d.getUint32(p, true) === 0x02014b50;
+          ) {
+            const method = d.getUint16(p + 10, true),
+              usize = d.getUint32(p + 24, true),
+              nl = d.getUint16(p + 28, true),
+              xl = d.getUint16(p + 30, true),
+              cl = d.getUint16(p + 32, true);
+            let cs = d.getUint32(p + 20, true),
+              at = d.getUint32(p + 42, true);
+            const name = new TextDecoder().decode(
+              new Uint8Array(d.buffer, p + 46, nl),
+            );
+            for (let x = p + 46 + nl, end = x + xl; x + 4 <= end; ) {
+              const id = d.getUint16(x, true),
+                l = d.getUint16(x + 2, true);
+              if (id === 1) {
+                let k = x + 4;
+                if (usize === 0xffffffff) k += 8;
+                if (cs === 0xffffffff) {
+                  cs = big(d, k);
+                  k += 8;
+                }
+                if (at === 0xffffffff) at = big(d, k);
+              }
+              x += 4 + l;
+            }
+            if (kindOf(name)) found.push({ name, method, cs, at });
+            p += 46 + nl + xl + cl;
+          }
+          const out = [];
+          for (const f of found) {
+            const h = await view(f.at, f.at + 30),
+              s = f.at + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+            let b = file.slice(s, s + f.cs);
+            if (f.method === 8)
+              b = new Response(
+                b.stream().pipeThrough(new DecompressionStream("deflate-raw")),
+              );
+            else if (f.method)
+              throw Error(
+                "This ZIP uses a format the page can't read. Unzip it and add the files inside.",
+              );
+            out.push([f.name, await b.text()]);
+          }
+          return out;
+        }
+        const say = (t) => {
+          $("msg").textContent = t;
+          $("msg").hidden = !t;
+        };
+        async function load(files) {
+          if (!files.length || busy) return;
+          busy = true;
+          say("Reading your file…");
+          try {
+            const got = {};
+            for (const f of files) {
+              const zip = /\.zip$/i.test(f.name) || /zip/.test(f.type);
+              for (const [n, t] of zip
+                ? await unzip(f)
+                : [[f.name, await f.text()]]) {
+                let r;
+                try {
+                  r = parse(n, t);
+                } catch {
+                  throw Error(
+                    "Couldn't read " +
+                      n.split("/").pop() +
+                      ". Try exporting again in JSON format.",
+                  );
+                }
+                if (r.kind)
+                  got[r.kind] = Object.assign(got[r.kind] || {}, r.out);
+              }
+            }
+            if (!got.followers && !got.following)
+              throw Error(
+                "No followers or following list found in there. Export “Followers and following”, then add that ZIP.",
+              );
+            const old = S.demo
+              ? {}
+              : { followers: S.followers, following: S.following };
+            const next = { ...old, ...S.half, ...got };
+            if (!next.followers || !next.following) {
+              S.half = next;
+              say(
+                "Got your " +
+                  (next.followers ? "followers" : "following") +
+                  " list. Now add the " +
+                  (next.followers ? "following" : "followers") +
+                  " file.",
+              );
+              return;
+            }
+            S = {
+              followers: next.followers,
+              following: next.following,
+              demo: false,
+              tab: "not",
+            };
+            shown = 200;
+            $("q").value = "";
+            say(
+              "Done. Compared " +
+                Object.keys(S.following).length.toLocaleString() +
+                " following with " +
+                Object.keys(S.followers).length.toLocaleString() +
+                " followers.",
+            );
+            draw();
+          } catch (e) {
+            say(e.message || "Couldn't read that file.");
+          } finally {
+            busy = false;
+            $("file").value = "";
+          }
+        }
 
-/* ---------- showing it ---------- */
-function groups(){
- const g={not:[],fans:[],mutual:[],keep:[]};
- for(const n in S.following)Object.hasOwn(S.followers,n)?g.mutual.push(n):(keep.has(n)?g.keep:g.not).push(n);
- for(const n in S.followers)if(!Object.hasOwn(S.following,n))g.fans.push(n);
- return g}
-const when=n=>S.tab==="fans"?S.followers[n]:S.following[n];
-const label=n=>when(n)?(S.tab==="fans"?"Followed you ":"You followed ")+new Date(when(n)*1000).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"";
-function rows(all){
- const q=$("q").value.trim().toLowerCase().replace(/^@/,""),o=$("sort").value;
- return all.filter(n=>n.includes(q)).sort((a,b)=>(o==="new"?when(b)-when(a):o==="old"?when(a)-when(b):0)||a.localeCompare(b))}
-function draw(){
- const g=groups();
- for(const k of["not","fans","mutual"])$("v-"+k).textContent=g[k].length>9999?Math.round(g[k].length/1000)+"k":g[k].length;
- if(S.tab==="keep"&&!g.keep.length)S.tab="not";
- $("tabs").replaceChildren(...Object.keys(TABS).filter(k=>k!=="keep"||g.keep.length).map(k=>{const b=document.createElement("button");b.dataset.tab=k;b.setAttribute("aria-pressed",k===S.tab);b.textContent=TABS[k]+" ("+g[k].length.toLocaleString()+")";return b}));
- $("src").textContent=S.demo?"These are made-up example accounts. Add your file to see your own.":"Tap a name to open the profile. Hide accounts you don't expect to follow back, such as brands. Hidden names are remembered on this device only. Totals can be slightly higher than on your profile, because Instagram's file can still list banned, deleted or deactivated accounts.";
- const dates=o=>Object.values(o).filter(Boolean),ts=S.demo?[]:dates(S.followers).length?dates(S.followers):dates(S.following);
- const oldest=ts.reduce((a,b)=>Math.min(a,b),Infinity);
- $("warn").hidden=!(ts.length&&oldest>now()-day*370);
- $("warn").textContent="Every follower in this file is from the last year. If you had followers before that, the export probably wasn't set to “All time”, so people who do follow you may be listed as not following back. Export again with “All time”.";
- $("clear").hidden=S.demo&&!keep.size;
- const r=rows(g[S.tab]);
- $("list").replaceChildren(...r.slice(0,shown).map(n=>{
-  const li=document.createElement("li"),d=document.createElement("div"),a=document.createElement(S.demo?"b":"a"),s=document.createElement("small");
-  a.textContent="@"+n;if(!S.demo){a.href="https://www.instagram.com/"+n+"/";a.target="_blank";a.rel="noopener noreferrer"}
-  s.textContent=label(n);d.append(a,s);li.append(d);
-  if(S.tab==="not"||S.tab==="keep"){const b=document.createElement("button");b.dataset.hide=n;b.textContent=S.tab==="keep"?"Unhide":"Hide";b.setAttribute("aria-label",b.textContent+" "+n);li.append(b)}
-  return li}));
- $("empty").hidden=r.length>0;$("empty").textContent=$("q").value?"No usernames match that search.":"Nobody in this list.";
- $("more").hidden=r.length<=shown;
-}
-document.addEventListener("click",e=>{
- const t=e.target.closest("[data-tab]"),h=e.target.closest("[data-hide]");
- if(t){S.tab=t.dataset.tab;shown=200;draw();document.querySelector('#tabs [aria-pressed=true]')?.focus({preventScroll:true})}
- if(h){const n=h.dataset.hide;keep.has(n)?keep.delete(n):keep.add(n);if(!S.demo)saveKeep();draw()}
-});
-$("file").onchange=e=>load([...e.target.files]);
-$("q").oninput=$("sort").onchange=()=>{shown=200;draw()};
-$("more").onclick=()=>{shown+=200;draw()};
-$("clear").onclick=()=>{keep.clear();saveKeep();S=sample();$("q").value="";say("Cleared.");draw()};
-$("copy").onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(rows(groups()[S.tab]).join("\n"));b.textContent="Copied"}catch{b.textContent="Couldn't copy"}setTimeout(()=>b.textContent="Copy list",1600)};
-addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("over")});
-addEventListener("dragleave",e=>{if(!e.relatedTarget)$("drop").classList.remove("over")});
-addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("over");load([...e.dataTransfer.files])});
-addEventListener("claude:export",e=>e.detail.setRows("#list",rows(groups()[S.tab]).map(n=>({Username:n,Date:label(n),Profile:S.demo?"":"https://www.instagram.com/"+n+"/"}))));
-const start=d=>{S=d?.S||sample();if(d?.q)$("q").value=d.q;if(d?.o)$("sort").value=d.o;draw()};
-const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({S,q:$("q").value,o:$("sort").value}));
-S=sample();draw();
-if(hot?.ready)hot.ready(start);else if(hot?.data)start(hot.data);
-}
-</script>
-</body></html>
+        /* ---------- showing it ---------- */
+        function groups() {
+          const g = { not: [], fans: [], mutual: [], keep: [] };
+          for (const n in S.following)
+            Object.hasOwn(S.followers, n)
+              ? g.mutual.push(n)
+              : (keep.has(n) ? g.keep : g.not).push(n);
+          for (const n in S.followers)
+            if (!Object.hasOwn(S.following, n)) g.fans.push(n);
+          return g;
+        }
+        const when = (n) =>
+          S.tab === "fans" ? S.followers[n] : S.following[n];
+        const label = (n) =>
+          when(n)
+            ? (S.tab === "fans" ? "Followed you " : "You followed ") +
+              new Date(when(n) * 1000).toLocaleDateString(undefined, {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })
+            : "";
+        function rows(all) {
+          const q = $("q").value.trim().toLowerCase().replace(/^@/, ""),
+            o = $("sort").value;
+          return all
+            .filter((n) => n.includes(q))
+            .sort(
+              (a, b) =>
+                (o === "new"
+                  ? when(b) - when(a)
+                  : o === "old"
+                    ? when(a) - when(b)
+                    : 0) || a.localeCompare(b),
+            );
+        }
+        function draw() {
+          const g = groups();
+          for (const k of ["not", "fans", "mutual"])
+            $("v-" + k).textContent =
+              g[k].length > 9999
+                ? Math.round(g[k].length / 1000) + "k"
+                : g[k].length;
+          if (S.tab === "keep" && !g.keep.length) S.tab = "not";
+          $("tabs").replaceChildren(
+            ...Object.keys(TABS)
+              .filter((k) => k !== "keep" || g.keep.length)
+              .map((k) => {
+                const b = document.createElement("button");
+                b.dataset.tab = k;
+                b.setAttribute("aria-pressed", k === S.tab);
+                b.textContent =
+                  TABS[k] + " (" + g[k].length.toLocaleString() + ")";
+                return b;
+              }),
+          );
+          $("src").textContent = S.demo
+            ? "These are made-up example accounts. Add your file to see your own."
+            : "Tap a name to open the profile. Hide accounts you don't expect to follow back, such as brands. Hidden names are remembered on this device only. Totals can be slightly higher than on your profile, because Instagram's file can still list banned, deleted or deactivated accounts.";
+          const dates = (o) => Object.values(o).filter(Boolean),
+            ts = S.demo
+              ? []
+              : dates(S.followers).length
+                ? dates(S.followers)
+                : dates(S.following);
+          const oldest = ts.reduce((a, b) => Math.min(a, b), Infinity);
+          $("warn").hidden = !(ts.length && oldest > now() - day * 370);
+          $("warn").textContent =
+            "Every follower in this file is from the last year. If you had followers before that, the export probably wasn't set to “All time”, so people who do follow you may be listed as not following back. Export again with “All time”.";
+          $("clear").hidden = S.demo && !keep.size;
+          const r = rows(g[S.tab]);
+          $("list").replaceChildren(
+            ...r.slice(0, shown).map((n) => {
+              const li = document.createElement("li"),
+                d = document.createElement("div"),
+                a = document.createElement(S.demo ? "b" : "a"),
+                s = document.createElement("small");
+              a.textContent = "@" + n;
+              if (!S.demo) {
+                a.href = "https://www.instagram.com/" + n + "/";
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+              }
+              s.textContent = label(n);
+              d.append(a, s);
+              li.append(d);
+              if (S.tab === "not" || S.tab === "keep") {
+                const b = document.createElement("button");
+                b.dataset.hide = n;
+                b.textContent = S.tab === "keep" ? "Unhide" : "Hide";
+                b.setAttribute("aria-label", b.textContent + " " + n);
+                li.append(b);
+              }
+              return li;
+            }),
+          );
+          $("empty").hidden = r.length > 0;
+          $("empty").textContent = $("q").value
+            ? "No usernames match that search."
+            : "Nobody in this list.";
+          $("more").hidden = r.length <= shown;
+        }
+        document.addEventListener("click", (e) => {
+          const t = e.target.closest("[data-tab]"),
+            h = e.target.closest("[data-hide]");
+          if (t) {
+            S.tab = t.dataset.tab;
+            shown = 200;
+            draw();
+            document
+              .querySelector("#tabs [aria-pressed=true]")
+              ?.focus({ preventScroll: true });
+          }
+          if (h) {
+            const n = h.dataset.hide;
+            keep.has(n) ? keep.delete(n) : keep.add(n);
+            if (!S.demo) saveKeep();
+            draw();
+          }
+        });
+        $("file").onchange = (e) => load([...e.target.files]);
+        $("q").oninput = $("sort").onchange = () => {
+          shown = 200;
+          draw();
+        };
+        $("more").onclick = () => {
+          shown += 200;
+          draw();
+        };
+        $("clear").onclick = () => {
+          keep.clear();
+          saveKeep();
+          S = sample();
+          $("q").value = "";
+          say("Cleared.");
+          draw();
+        };
+        $("copy").onclick = async (e) => {
+          const b = e.currentTarget;
+          try {
+            await navigator.clipboard.writeText(
+              rows(groups()[S.tab]).join("\n"),
+            );
+            b.textContent = "Copied";
+          } catch {
+            b.textContent = "Couldn't copy";
+          }
+          setTimeout(() => (b.textContent = "Copy list"), 1600);
+        };
+        addEventListener("dragover", (e) => {
+          e.preventDefault();
+          $("drop").classList.add("over");
+        });
+        addEventListener("dragleave", (e) => {
+          if (!e.relatedTarget) $("drop").classList.remove("over");
+        });
+        addEventListener("drop", (e) => {
+          e.preventDefault();
+          $("drop").classList.remove("over");
+          load([...e.dataTransfer.files]);
+        });
+        addEventListener("claude:export", (e) =>
+          e.detail.setRows(
+            "#list",
+            rows(groups()[S.tab]).map((n) => ({
+              Username: n,
+              Date: label(n),
+              Profile: S.demo ? "" : "https://www.instagram.com/" + n + "/",
+            })),
+          ),
+        );
+        const start = (d) => {
+          S = d?.S || sample();
+          if (d?.q) $("q").value = d.q;
+          if (d?.o) $("sort").value = d.o;
+          draw();
+        };
+        const hot = window.claude?.hot;
+        hot?.snapshot?.(() => ({ S, q: $("q").value, o: $("sort").value }));
+        S = sample();
+        draw();
+        if (hot?.ready) hot.ready(start);
+        else if (hot?.data) start(hot.data);
+      }
+    </script>
+  </body>
+</html>
