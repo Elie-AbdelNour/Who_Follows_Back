@@ -36,7 +36,7 @@ svg [data-tab]{cursor:pointer}
 <p>Add your Instagram data export. It is compared inside this page and never uploaded. No login or password needed.</p>
 <div id="drop">
 <label class="pick">Choose export file<input id="file" type="file" multiple accept=".zip,.json,.html,application/zip,application/json,text/html"></label>
-<p>Drop the ZIP here, or the followers and following files from inside it. <a href="#get">How to get the file</a></p>
+<p>Add the whole ZIP, even if it contains everything. Only your followers and following lists are read. <a href="#get">How to get the file</a></p>
 <p id="msg" role="status" hidden></p>
 </div>
 </div>
@@ -188,11 +188,11 @@ function draw(){
  for(const k of["not","fans","mutual"])$("v-"+k).textContent=g[k].length>9999?Math.round(g[k].length/1000)+"k":g[k].length;
  if(S.tab==="keep"&&!g.keep.length)S.tab="not";
  $("tabs").replaceChildren(...Object.keys(TABS).filter(k=>k!=="keep"||g.keep.length).map(k=>{const b=document.createElement("button");b.dataset.tab=k;b.setAttribute("aria-pressed",k===S.tab);b.textContent=TABS[k]+" ("+g[k].length.toLocaleString()+")";return b}));
- $("src").textContent=S.demo?"These are made-up example accounts. Add your file to see your own.":"Tap a name to open the profile. Hide accounts you don't expect to follow back, such as brands. Hidden names are remembered on this device only.";
- const ts=S.demo?[]:[...Object.values(S.followers),...Object.values(S.following)].filter(Boolean);
+ $("src").textContent=S.demo?"These are made-up example accounts. Add your file to see your own.":"Tap a name to open the profile. Hide accounts you don't expect to follow back, such as brands. Hidden names are remembered on this device only. Totals can be slightly higher than on your profile, because Instagram's file can still list banned, deleted or deactivated accounts.";
+ const dates=o=>Object.values(o).filter(Boolean),ts=S.demo?[]:dates(S.followers).length?dates(S.followers):dates(S.following);
  const oldest=ts.reduce((a,b)=>Math.min(a,b),Infinity);
  $("warn").hidden=!(ts.length&&oldest>now()-day*370);
- $("warn").textContent="Nothing in this file is more than a year old. If your account is older than that, the export probably wasn't set to “All time”, so this result will be wrong. Export again with “All time”.";
+ $("warn").textContent="Every follower in this file is from the last year. If you had followers before that, the export probably wasn't set to “All time”, so people who do follow you may be listed as not following back. Export again with “All time”.";
  $("clear").hidden=S.demo&&!keep.size;
  const r=rows(g[S.tab]);
  $("list").replaceChildren(...r.slice(0,shown).map(n=>{
