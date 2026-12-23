@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Who follows back</title>
     <meta
-      name="claude:search"
+      name="description"
       content="A follower checker for Instagram. A person adds the ZIP or the followers and following files from their own Instagram data export and sees who does not follow them back, who they do not follow back, and mutuals. Yellow page with two overlapping circles, a searchable list and export steps. Also called an unfollowers or non-followers tool."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -791,28 +791,8 @@
           $("drop").classList.remove("over");
           load([...e.dataTransfer.files]);
         });
-        addEventListener("claude:export", (e) =>
-          e.detail.setRows(
-            "#list",
-            rows(groups()[S.tab]).map((n) => ({
-              Username: n,
-              Date: label(n),
-              Profile: S.demo ? "" : "https://www.instagram.com/" + n + "/",
-            })),
-          ),
-        );
-        const start = (d) => {
-          S = d?.S || sample();
-          if (d?.q) $("q").value = d.q;
-          if (d?.o) $("sort").value = d.o;
-          draw();
-        };
-        const hot = window.claude?.hot;
-        hot?.snapshot?.(() => ({ S, q: $("q").value, o: $("sort").value }));
         S = sample();
         draw();
-        if (hot?.ready) hot.ready(start);
-        else if (hot?.data) start(hot.data);
       }
     </script>
   </body>
